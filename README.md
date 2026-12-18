@@ -94,6 +94,8 @@ Check out `demo.ipynb` for a complete pipeline and more detailed instructions. W
     ) 
     ```
 
+    **Reasoning models:** every function above takes an optional `reasoning_effort` argument. Leave it as `None` (the default) to send nothing and keep the provider's default. Set it to `"none"` to turn thinking off, which makes local reasoning models such as Qwen3 on Ollama or vLLM much faster, or to `"low"`, `"medium"` or `"high"` for models that support them. Only pass `"none"` to OpenAI models that accept it (GPT-5.1 and later), since older models reject the parameter. It is ignored for `vertex` and `gemini`.
+
 6. Check out the `data/output` folder for sample outputs.
 7. We also offer metric calculation functions in `topicgpt_python.metrics` to evaluate the alignment between the generated topics and the ground-truth labels (Adjusted Rand Index, Harmonic Purity, and Normalized Mutual Information).
 

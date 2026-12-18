@@ -260,6 +260,7 @@ def generate_topic_lvl2(
     top_p=1.0,
     context_len=None,
     max_topic_num=None,
+    reasoning_effort=None,
 ):
     """
     Generate subtopics for each top-level topic.
@@ -276,10 +277,11 @@ def generate_topic_lvl2(
     - max_tokens (int): Maximum number of tokens to generate (default: 1000)
     - temperature (float): Sampling temperature (default: 0.0)
     - top_p (float): Top-p sampling threshold (default: 1.0)
+    - reasoning_effort (str): None (default, send nothing), "none" to turn thinking off, or "low"/"medium"/"high"
 
     Returns: Root node of the topic tree
     """
-    api_client = APIClient(api=api, model=model)
+    api_client = APIClient(api=api, model=model, reasoning_effort=reasoning_effort)
     if context_len is None:
         context_len = (
             128000
