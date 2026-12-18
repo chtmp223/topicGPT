@@ -195,6 +195,7 @@ def correct_topics(
     temperature=0.6,
     top_p=0.9,
     context_len=None,
+    reasoning_effort=None,
 ):
     """
     Main function to parse, correct, and save topic assignments.
@@ -210,8 +211,9 @@ def correct_topics(
     - max_tokens (int): Maximum number of tokens to generate (default: 1000)
     - temperature (float): Sampling temperature (default: 0.6)
     - top_p (float): Top-p sampling threshold (default: 0.9)
+    - reasoning_effort (str): None (default, send nothing), "none" to turn thinking off, or "low"/"medium"/"high"
     """
-    api_client = APIClient(api=api, model=model)
+    api_client = APIClient(api=api, model=model, reasoning_effort=reasoning_effort)
     if context_len is None:
         context = (
             128000

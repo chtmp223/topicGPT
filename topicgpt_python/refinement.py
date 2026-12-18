@@ -245,6 +245,7 @@ def refine_topics(
     max_tokens=1000,
     temperature=0.0,
     top_p=1.0,
+    reasoning_effort=None,
 ):
     """
     Main function to refine topics by merging and updating based on API response.
@@ -263,11 +264,12 @@ def refine_topics(
     - max_tokens (int): Maximum number of tokens to generate (default: 1000)
     - temperature (float): Sampling temperature (default: 0.0)
     - top_p (float): Top-p sampling threshold (default: 1.0)
+    - reasoning_effort (str): None (default, send nothing), "none" to turn thinking off, or "low"/"medium"/"high"
 
     Returns:
     - None
     """
-    api_client = APIClient(api=api, model=model)
+    api_client = APIClient(api=api, model=model, reasoning_effort=reasoning_effort)
     topics_root = TopicTree().from_topic_list(topic_file, from_file=True)
     if verbose:
         print("-------------------")

@@ -25,6 +25,17 @@ from sklearn import metrics
 import numpy as np
 
 
+_THINK_BLOCK = regex.compile(r"<think>.*?</think>\s*", regex.DOTALL)
+
+
+def strip_thinking(text):
+    """Drop <think>...</think> blocks some local models put in the answer,
+    so they don't break topic parsing."""
+    if not text:
+        return text
+    return _THINK_BLOCK.sub("", text).strip()
+
+
 class APIClient:
     """
     Prompting for OpenAI, VertexAI, and vLLM.
@@ -40,10 +51,18 @@ class APIClient:
     - batch_prompt: Batch prompting for vLLM API
     """
 
-    def __init__(self, api, model, host=None):
+    def __init__(self, api, model, host=None, reasoning_effort=None):
         self.api = api
         self.model = model
         self.client = None
+        # None = send nothing (provider default, works with every model).
+        # "none" turns thinking off where the backend supports it;
+        # "low" / "medium" / "high" are passed through to reasoning models.
+        self.reasoning_effort = reasoning_effort
+        if reasoning_effort is not None and api in ["vertex", "gemini"]:
+            print(
+                f"Warning: reasoning_effort is not supported for api='{api}' yet; ignoring."
+            )
 
         # Setting API key ----
         if api == "openai":
@@ -174,6 +193,8 @@ class APIClient:
                     completion_params[
                         "max_completion_tokens" if self.api == "openai" else "max_tokens"
                     ] = max_tokens
+                    if self.reasoning_effort is not None:
+                        completion_params["reasoning_effort"] = self.reasoning_effort
                     
                     completion = self.client.chat.completions.create(
                         **completion_params
@@ -190,7 +211,7 @@ class APIClient:
                             completion.usage.completion_tokens,
                             f"~${completion.usage.completion_tokens/1000000*15}",
                         )
-                    return completion.choices[0].message.content
+                    return strip_thinking(completion.choices[0].message.content)
 
                 elif self.api == "vertex":
                     if self.model.startswith("claude"):
@@ -270,9 +291,10 @@ class APIClient:
                         message,
                         tokenize=False,
                         add_generation_prompt=True,
+                        **self._chat_template_kwargs(),
                     )
                     vllm_output = self.llm.generate([final_prompt], sampling_params)
-                    return [output.outputs[0].text for output in vllm_output][0]
+                    return strip_thinking(vllm_output[0].outputs[0].text)
                 
                 elif self.api == "gemini":
                     genai.configure(api_key=os.environ.get("GEMINI_API_KEY"))
@@ -348,12 +370,22 @@ class APIClient:
         ]
         final_prompts = [
             self.tokenizer.apply_chat_template(
-                message, tokenize=False, add_generation_prompt=True
+                message,
+                tokenize=False,
+                add_generation_prompt=True,
+                **self._chat_template_kwargs(),
             )
             for message in prompt_formatted
         ]
         outputs = self.llm.generate(final_prompts, sampling_params)
-        return [output.outputs[0].text for output in outputs]
+        return [strip_thinking(output.outputs[0].text) for output in outputs]
+
+    def _chat_template_kwargs(self):
+        """Chat-template switch for local reasoning models (e.g. Qwen3).
+        Templates that don't know the variable ignore it."""
+        if self.reasoning_effort is None:
+            return {}
+        return {"enable_thinking": self.reasoning_effort != "none"}
 
 
 class TopicTree:
